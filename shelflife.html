@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShelfLife - تتبع الأدوية والغذاء</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* هنا تم دمج الصورة مع اللون باستخدام linear-gradient و rgba للشفافية */
+            background: linear-gradient(135deg, rgba(240, 244, 248, 0.92) 0%, rgba(225, 245, 254, 0.92) 100%),
+                        url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?ixlib=rb-1.2.1&auto=format&fit=crop&w=2000&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .header h1 {
+            color: #0288d1;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            backdrop-filter: blur(5px);
+        }
+
+        .stat-card.total { border-right: 4px solid #0288d1; }
+        .stat-card.expired { border-right: 4px solid #d32f2f; }
+        .stat-card.warning { border-right: 4px solid #f57c00; }
+        .stat-card.fresh { border-right: 4px solid #00796b; }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Add Product Button */
+        .add-btn {
+            background: #0288d1;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 24px;
+            transition: background 0.3s, transform 0.2s;
+            box-shadow: 0 4px 15px rgba(2, 136, 209, 0.3);
+        }
+
+        .add-btn:hover {
+            background: #01579b;
+            transform: translateY(-2px);
+        }
+
+        /* Products Grid */
+        .products {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .product-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+
+        .product-card.expired { border-right: 4px solid #d32f2f; }
+        .product-card.warning { border-right: 4px solid #f57c00; }
+        .product-card.fresh { border-right: 4px solid #00796b; }
+
+        .product-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .product-info {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .product-category {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: #e1f5fe;
+            color: #0277bd;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .product-status {
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .status-expired { color: #d32f2f; }
+        .status-warning { color: #f57c00; }
+        .status-fresh { color: #00796b; }
+
+        .delete-btn {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #ef5350;
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-btn:hover {
+            background: #b71c1c;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .modal-header {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0288d1;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #0288d1;
+            box-shadow: 0 0 0 3px rgba(2, 136, 209, 0.1);
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #0288d1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #01579b;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #555;
+            background: rgba(255,255,255,0.8);
+            border-radius: 12px;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💊 ShelfLife</h1>
+            <p>تتبع تواريخ صلاحية الأدوية والمواد الغذائية</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card total">
+                <div class="stat-label">إجمالي العناصر</div>
+                <div class="stat-value" id="stat-total">0</div>
+            </div>
+            <div class="stat-card expired">
+                <div class="stat-label">منتهية الصلاحية</div>
+                <div class="stat-value" id="stat-expired">0</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-label">تنتهي قريباً</div>
+                <div class="stat-value" id="stat-warning">0</div>
+            </div>
+            <div class="stat-card fresh">
+                <div class="stat-label">صالحة</div>
+                <div class="stat-value" id="stat-fresh">0</div>
+            </div>
+        </div>
+
+        <button class="add-btn" onclick="openModal()">+ إضافة دواء/منتج جديد</button>
+
+        <div class="products" id="products-grid"></div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">إضافة عنصر جديد</div>
+            <form onsubmit="addProduct(event)">
+                <div class="form-group">
+                    <label>الاسم *</label>
+                    <input type="text" id="product-name" placeholder="مثال: بنادول، حليب، مضاد حيوي..." required>
+                </div>
+                <div class="form-group">
+                    <label>التصنيف *</label>
+                    <select id="product-category" required>
+                        <option value="">اختر التصنيف</option>
+                        <option value="دواء">💊 دواء</option>
+                        <option value="غذاء">🍎 غذاء</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>تاريخ الانتهاء *</label>
+                    <input type="date" id="product-expiry" required>
+                </div>
+                <div class="form-group">
+                    <label>الكمية / العبوة</label>
+                    <input type="number" id="product-quantity" value="1" min="1">
+                </div>
+                <div class="form-buttons">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">إضافة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Load products from localStorage
+        let products = JSON.parse(localStorage.getItem('shelflife-meds')) || [];
+
+        function openModal() {
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            document.getElementById('product-name').value = '';
+            document.getElementById('product-category').value = '';
+            document.getElementById('product-expiry').value = '';
+            document.getElementById('product-quantity').value = '1';
+        }
+
+        function addProduct(e) {
+            e.preventDefault();
+            
+            const product = {
+                id: Date.now(),
+                name: document.getElementById('product-name').value,
+                category: document.getElementById('product-category').value,
+                expiryDate: document.getElementById('product-expiry').value,
+                quantity: document.getElementById('product-quantity').value
+            };
+
+            products.push(product);
+            localStorage.setItem('shelflife-meds', JSON.stringify(products));
+            
+            closeModal();
+            renderProducts();
+        }
+
+        function deleteProduct(id) {
+            if (confirm('هل أنت متأكد من حذف هذا العنصر؟')) {
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('shelflife-meds', JSON.stringify(products));
+                renderProducts();
+            }
+        }
+
+        function getCategoryIcon(category) {
+            if (category === 'دواء') return '💊';
+            if (category === 'غذاء') return '🍎';
+            return '📦';
+        }
+
+        function getProductStatus(expiryDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const expiry = new Date(expiryDate);
+            expiry.setHours(0, 0, 0, 0);
+            const diffTime = expiry - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { status: 'expired', text: 'منتهي الصلاحية', days: Math.abs(diffDays) };
+            } else if (diffDays === 0) {
+                return { status: 'warning', text: 'ينتهي اليوم', days: 0 };
+            } else if (diffDays <= 30) { 
+                return { status: 'warning', text: `ينتهي خلال ${diffDays} أيام`, days: diffDays };
+            } else {
+                return { status: 'fresh', text: `ينتهي خلال ${diffDays} يوم`, days: diffDays };
+            }
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            
+            if (products.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <h3>لا توجد عناصر حالياً</h3>
+                        <p>ابدأ بإضافة الأدوية أو المواد الغذائية لتتبع تواريخ صلاحيتها</p>
+                    </div>
+                `;
+            } else {
+                grid.innerHTML = products.map(product => {
+                    const status = getProductStatus(product.expiryDate);
+                    const icon = getCategoryIcon(product.category);
+                    return `
+                        <div class="product-card ${status.status}">
+                            <button class="delete-btn" onclick="deleteProduct(${product.id})">×</button>
+                            <div class="product-category">
+                                <span>${icon}</span>
+                                <span>${product.category}</span>
+                            </div>
+                            <div class="product-name">${product.name}</div>
+                            <div class="product-info">العدد: ${product.quantity}</div>
+                            <div class="product-info">تاريخ الانتهاء: ${new Date(product.expiryDate).toLocaleDateString('ar-SA')}</div>
+                            <div class="product-status status-${status.status}">${status.text}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateStats();
+        }
+
+        function updateStats() {
+            const stats = {
+                total: products.length,
+                expired: 0,
+                warning: 0,
+                fresh: 0
+            };
+
+            products.forEach(product => {
+                const status = getProductStatus(product.expiryDate);
+                if (status.status === 'expired') {
+                    stats.expired++;
+                } else if (status.status === 'warning') {
+                    stats.warning++;
+                } else {
+                    stats.fresh++;
+                }
+            });
+
+            document.getElementById('stat-total').textContent = stats.total;
+            document.getElementById('stat-expired').textContent = stats.expired;
+            document.getElementById('stat-warning').textContent = stats.warning;
+            document.getElementById('stat-fresh').textContent = stats.fresh;
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Initial render
+        renderProducts();
+    </script>
+</body>
+</html>
